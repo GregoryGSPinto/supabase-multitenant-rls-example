@@ -81,6 +81,22 @@ select check_eq('Student cannot log attendance for someone else',
   try_write(:'a_stu3', format('insert into attendance (gym_id,class_id,student_id) values (%L,%L,%L)', :'a_gym', '00000000-0000-0000-0000-0000000ac001', '00000000-0000-0000-0000-0000000a0004')), -1);
 
 \o
+-- 4. Cross-tenant link: A instructor tries to log attendance on B's class (FK must block it)
+create function try_fk(uid text, stmt text) returns bigint language plpgsql as $$
+declare n bigint;
+begin
+  perform set_config('request.jwt.claim.sub', uid, false);
+  set local role authenticated;
+  begin
+    execute stmt; n := 1;
+  exception when foreign_key_violation then n := -2;
+  end;
+  reset role;
+  return n;
+end $$;
+select check_eq('Attendance cannot point to another gym class',
+  try_fk(:'a_inst', format('insert into attendance (gym_id,class_id,student_id) values (%L,%L,%L)', :'a_gym', '00000000-0000-0000-0000-0000000bc001', :'a_stu3')), -2);
+
 -- Report
 select name, case when ok then 'PASS' else 'FAIL' end as result from results order by ok, name;
 do $$ begin

@@ -16,14 +16,17 @@ create table classes (
   id uuid primary key default gen_random_uuid(),
   gym_id uuid not null references gyms(id) on delete cascade,
   title text not null,
-  instructor_id uuid not null
+  instructor_id uuid not null,
+  unique (gym_id, id)  -- lets child tables prove they point to a class of the SAME gym
 );
 
 create table attendance (
   id uuid primary key default gen_random_uuid(),
   gym_id uuid not null references gyms(id) on delete cascade,
-  class_id uuid not null references classes(id) on delete cascade,
-  student_id uuid not null
+  class_id uuid not null,
+  student_id uuid not null,
+  -- composite FK: an attendance row cannot point to a class of another gym
+  foreign key (gym_id, class_id) references classes (gym_id, id) on delete cascade
 );
 
 -- Helper functions. security definer so they can read members without
@@ -34,7 +37,7 @@ language sql stable as $$
 $$;
 
 create function role_in(g uuid) returns text
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, pg_temp as $$
   select role from members where gym_id = g and user_id = current_user_id()
 $$;
 

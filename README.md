@@ -29,7 +29,7 @@ You need `psql` and any plain Postgres (14+) where you can create a database.
 DATABASE_URL=postgres://user:pass@localhost:5432/postgres ./run_tests.sh
 ```
 
-The script makes a temporary database, applies the migration and seed, runs 19 checks
+The script makes a temporary database, applies the migration and seed, runs 20 checks
 (cross-tenant reads, cross-tenant writes, role limits) and prints PASS or FAIL for each.
 It drops the database at the end.
 
